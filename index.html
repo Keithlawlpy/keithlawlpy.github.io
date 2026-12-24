@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>keith's link tree</title>
+<meta name="claude:search" content="A personal link page drawn as a real tree. Paper strips hang from a branch, one for each site: a camera field guide and a plant notebook. Drag a strip and it swings, pull it down or tap it to open the site. The tree changes with the season (snow, blossom, green leaves, maple) and the sky follows the time of day. English and Traditional Chinese. Similar to Linktree or a link in bio page.">
+<link rel="icon" href="icons/tree-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="icons/tree.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/tree-180.png">
+<meta name="description" content="Pull a strip down to open one of keith's sites.">
+<meta property="og:title" content="keith's link tree">
+<meta property="og:description" content="Pull a strip down to open one of keith's sites.">
+<meta property="og:url" content="https://keithlawlpy.github.io/">
+<meta property="og:image" content="https://keithlawlpy.github.io/icons/share.png">
+<meta name="theme-color" content="#8fbfd0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+JP+N&family=WDXL+Lubrifont+TC&family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+TC:wght@500;700&display=swap">
+<style>
+/* A link tree that is a tree: each site is a paper strip tied to one branch.
+   Sky = time of day, leaves = season. To add a site, add one entry to LINKS in the script. */
+:root{
+ --sky1:#8fbfd0;--sky2:#d9e8e4;--ink:#14262e;--ground:#f4f5f0;--gink:#14262e;
+ --paper:#f7f1e3;--shu:#b3361f;--pine:#2c5b3c;
+ --disp:"WDXL Lubrifont JP N","WDXL Lubrifont TC","Noto Sans TC",sans-serif;
+ --read:"Zen Kaku Gothic New","Noto Sans TC","PingFang TC",system-ui,sans-serif;
+ --sw:clamp(138px,39vw,184px);--sh:clamp(330px,51svh,470px)}
+:root:lang(zh-Hant){--disp:"WDXL Lubrifont TC","Noto Sans TC",sans-serif;--read:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--sky1)}
+body{margin:0;color:var(--ink);font:500 16px/1.5 var(--read);overflow-x:clip}
+main{position:relative;height:max(100svh,640px);overflow:hidden;background:linear-gradient(var(--sky1),var(--sky2) 78%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#air{z-index:3;pointer-events:none}
+header{position:absolute;z-index:2;left:max(24px,env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}
+h1{margin:0;font:400 clamp(54px,15vw,120px)/.95 var(--disp)}
+header p{margin:8px 0 0;font-size:17px}
+button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 8px;cursor:pointer;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+nav a{position:absolute;z-index:2;left:0;top:0;width:var(--sw);height:calc(var(--sh) + var(--cord));margin-left:calc(var(--sw)/-2);
+ transform-origin:50% 0;color:var(--paper);text-decoration:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;will-change:transform}
+nav a:active{cursor:grabbing}
+nav a:focus-visible{outline:0}nav a:focus-visible .strip{outline:3px solid var(--ink);outline-offset:4px}
+.cord{position:absolute;left:0;top:-6px;width:100%;height:calc(var(--cord) + 34px);z-index:1;overflow:visible;fill:none;stroke:var(--paper);stroke-width:2;transform-origin:50% 0}
+.strip{position:absolute;left:0;right:0;top:var(--cord);height:var(--sh);padding:44px 14px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;
+ background:var(--c) var(--grain);filter:drop-shadow(0 7px 7px rgba(10,20,30,.28));clip-path:none}
+.strip::before{content:"";position:absolute;left:50%;top:15px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--sky1)}
+.big{flex:1;writing-mode:vertical-rl;font:400 clamp(38px,min(11.4vw,6.1svh),56px)/1 var(--disp);letter-spacing:.06em;white-space:nowrap;display:flex;align-items:center}
+.strip svg.art{width:min(96px,56%);height:auto;margin:6px 0 10px;flex:none}
+.name{font:400 23px/1.1 var(--disp);text-wrap:balance}
+.what{font-size:14.5px;line-height:1.35;margin-top:5px;text-wrap:balance}
+:lang(zh-Hant) .name{display:none} /* the big lettering already says it */
+footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:12px;color:var(--gink);font-size:15px}
+@media(min-width:1000px){
+ header{left:7vw;top:24svh}header p{font-size:20px;margin-top:14px}
+ :root{--sw:clamp(180px,16vw,230px);--sh:clamp(400px,58svh,560px)}
+ .big{font-size:clamp(46px,7svh,72px)}.name{font-size:28px}.what{font-size:16px}.strip svg.art{width:112px}
+ footer{justify-content:flex-start;padding-left:calc(7vw - 8px)}}
+@media(max-height:700px){.what{display:none}.strip svg.art{width:64px}}
+</style>
+</head>
+<body>
+<main>
+ <canvas id="tree" aria-hidden="true"></canvas>
+ <header><h1>keith</h1><p id="say"></p></header>
+ <nav id="nav"></nav>
+ <canvas id="air" aria-hidden="true"></canvas>
+ <footer><button id="season" type="button"></button><button id="time" type="button"></button><button id="lang" type="button"></button></footer>
+</main>
+<script>
+{
+/* ---------- the sites: add another entry to hang another strip ---------- */
+const LINKS=[
+ {c:'--shu',big:['写真手帖','寫真手帖'],name:['Camera guide','拍攝手帖'],what:['Settings and tips for my X\u2060-\u2060S20','X-S20 設定與貼士'],
+  url:['https://keithlawlpy.github.io/Camera-use-guide/','https://keithlawlpy.github.io/Camera-use-guide/zh/'],
+  art:'<path fill="#f7f1e3" d="M8 26h18l4-9h34l5 9h19v45H8z"/><path fill="#1c1915" d="M8 38h80v24H8z"/><path fill="#1c1915" d="M13 19h9v7h-9zM75 20h9v6h-9z"/><path fill="#b5822f" d="M36 20h20v5H36z"/><circle cx="49" cy="49" r="20" fill="#f7f1e3"/><circle cx="49" cy="49" r="16" fill="#1c1915"/><circle cx="49" cy="49" r="10" fill="#27405f"/><circle cx="45" cy="45" r="3.4" fill="#f7f1e3"/>'},
+ {c:'--pine',big:['植物手帖','植物手帖'],name:['Plant notebook','植物筆記'],what:['Photos, watering and care jobs','相片、澆水同護理'],
+  url:['https://keithlawlpy.github.io/plant-notebook/','https://keithlawlpy.github.io/plant-notebook/'],
+  art:'<path fill="none" stroke="#f7f1e3" stroke-width="3" stroke-linecap="round" d="M48 56C47 42 40 34 30 28M48 56c1-16 6-26 18-34M48 56c4-9 12-12 24-13"/><path fill="#a9cf7e" d="M34 32C16 36 8 24 10 9c15 0 27 8 24 23z"/><path fill="#d8e6a8" d="M62 27C54 12 62 2 78 0c5 14-1 26-16 27z"/><path fill="#a9cf7e" d="M68 45c2-12 12-15 24-10-2 11-12 17-24 10z"/><path fill="#d98a4e" d="M27 54h42l-6 27H33z"/><path fill="#f0b27a" d="M24 50h48v9H24z"/>'}];
+const T={say:['Pull one down to open it.','拉一拉就開。'],lang:['中文','English'],
+ season:[['Winter','Spring','Summer','Autumn'],['冬','春','夏','秋']],time:[['Morning','Day','Dusk','Night'],['清晨','日間','黃昏','夜晚']],
+ seasonTip:['Change the season','轉季節'],timeTip:['Change the time of day','轉時間']};
+const SKY=[ /* top, low, text, tree, disc, disc height */
+ ['#e9b7a4','#f8e3c6','#33202a','#33242a','#fff3d6',.34],['#8fbfd0','#d9e8e4','#14262e','#26282a','#fffbe9',.13],
+ ['#5b4275','#e08d74','#fff3e2','#22172c','#ffd9a0',.44],['#142a4d','#3a5f86','#f3ecdc','#081226','#f6efd8',.15]];
+const LEAF=[['#fff'],['#f6c6cf','#fbe3e4','#e79aae'],['#4f8a45','#7fae55','#2f6a3c'],['#c9421f','#e07b2c','#e9b23c']];
+const GROUND=[['#f3eee9','#fbfcf8','#c9bfd0','#aebfd6'],['#b9c48f','#a9c480','#76785e','#3c5a52'],['#8fae6a','#7da65a','#5a6a4c','#254a42'],['#cfa868','#d0a75c','#8d6350','#4d4a4c']];
+
+const $=i=>document.getElementById(i),root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(_){}}};
+const now=new Date(),h=now.getHours();
+let lang=(store.get('lt-lang')??(/^zh/.test(navigator.language)?'1':'0'))==='1'?1:0;
+let season=Math.floor(((now.getMonth()+1)%12)/3),time=h<5||h>=19?3:h<9?0:h<16?1:2;
+const main=document.querySelector('main'),tree=$('tree'),air=$('air'),tx=tree.getContext('2d'),ax=air.getContext('2d');
+let W,H,strips=[],bits=[];
+
+const grain="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .3 -.08'/%3E%3C/filter%3E%3Crect width='260' height='600' filter='url(%23n)'/%3E%3C/svg%3E\")";
+root.style.setProperty('--grain',grain);
+
+/* ---------- strips ---------- */
+$('nav').innerHTML=LINKS.map((l,i)=>`<a data-i="${i}" draggable="false" style="--c:var(${l.c})"><svg class="cord" aria-hidden="true"><path/></svg><span class="strip"><span class="big" aria-hidden="true"></span><svg class="art" viewBox="0 0 96 82" aria-hidden="true">${l.art}</svg><span class="name"></span><span class="what"></span></span></a>`).join('');
+strips=[...document.querySelectorAll('nav a')].map((el,i)=>({el,a:0,v:0,drop:0,dv:0,held:false,i,cl:60,paper:el.querySelector('.strip'),cord:el.querySelector('.cord')}));
+
+function words(){
+ root.lang=lang?'zh-Hant':'en';
+ $('say').textContent=T.say[lang];$('lang').textContent=T.lang[lang];$('lang').lang=lang?'en':'zh-Hant';
+ $('season').textContent=T.season[lang][season];$('season').setAttribute('aria-label',T.season[lang][season]+'. '+T.seasonTip[lang]);
+ $('time').textContent=T.time[lang][time];$('time').setAttribute('aria-label',T.time[lang][time]+'. '+T.timeTip[lang]);
+ strips.forEach(({el},i)=>{const l=LINKS[i];el.href=l.url[lang];
+  el.querySelector('.big').textContent=l.big[lang];el.querySelector('.name').textContent=l.name[lang];el.querySelector('.what').textContent=l.what[lang]});
+}
+
+/* ---------- the tree, drawn the same way every time from one seed ---------- */
+function rng(s){return()=>(s=Math.imul(s^s>>>15,2246822519)+0x6D2B79F5|0,((s^s>>>13)>>>0)/4294967296)}
+const at=(P,t)=>{const u=1-t;return[0,1].map(k=>u*u*u*P[0][k]+3*u*u*t*P[1][k]+3*u*t*t*P[2][k]+t*t*t*P[3][k])};
+function limb(P,w0,w1,r,rough){ /* a tapering stroke with a hand-cut edge */
+ const n=46,L=[],R=[];
+ for(let i=0;i<=n;i++){const t=i/n,[x,y]=at(P,t),[x2,y2]=at(P,Math.min(1,t+.01)),[x1,y1]=at(P,Math.max(0,t-.01)),d=Math.hypot(x2-x1,y2-y1)||1,
+  w=(w0+(w1-w0)*Math.pow(t,.8))/2,nx=-(y2-y1)/d,ny=(x2-x1)/d,j=()=>w*(1+(r()-.5)*rough);
+  const a=j(),b=j();L.push([x+nx*a,y+ny*a]);R.unshift([x-nx*b,y-ny*b])}
+ tx.beginPath();[...L,...R].forEach(([x,y],i)=>i?tx.lineTo(x,y):tx.moveTo(x,y));tx.closePath();tx.fill();
+}
+function draw(){
+ W=main.clientWidth;H=main.clientHeight;const d=Math.min(devicePixelRatio||1,2),wide=W>=1000;
+ for(const c of[tree,air]){c.width=W*d;c.height=H*d;c.getContext('2d').setTransform(d,0,0,d,0,0)}
+ const [s1,s2,ink,bark,disc,dy]=SKY[time],gr=GROUND[season][time],set=(k,v)=>root.style.setProperty(k,v);
+ set('--sky1',s1);set('--sky2',s2);set('--ink',ink);const darkGround=time===3&&season>0||time===2&&season>0;set('--gink',darkGround?'#f7f1e3':'#17242b');
+ document.querySelector('meta[name=theme-color]').content=s1;
+ const r=rng(11),snow=season===0,sh=parseFloat(getComputedStyle(strips[0].el.querySelector('.strip')).height);
+ /* sun or moon */
+ tx.fillStyle=disc;tx.globalAlpha=time===1?.75:1;tx.beginPath();const R=wide?H*.09:W*.105;tx.arc(wide?W*.47:W*.75,wide?H*(dy+.03):H*dy+10,R,0,7);tx.fill();tx.globalAlpha=1;
+ if(time===3){tx.fillStyle='#f6efd8';const q=rng(5);for(let i=0;i<60;i++){tx.globalAlpha=.25+q()*.6;tx.beginPath();tx.arc(q()*W,q()*H*.6,.6+q()*1.1,0,7);tx.fill()}tx.globalAlpha=1}
+ /* far hill, then ground */
+ const gy=H-(wide?92:74);
+ tx.fillStyle=gr;tx.globalAlpha=.55;tx.beginPath();tx.moveTo(0,gy-20);tx.bezierCurveTo(W*.2,gy-90,W*.42,gy-70,W*.6,gy-14);tx.bezierCurveTo(W*.75,gy-60,W*.9,gy-64,W,gy-34);tx.lineTo(W,H);tx.lineTo(0,H);tx.fill();tx.globalAlpha=1;
+ /* trunk up the right side, one long branch reaching left */
+ const by=wide?H*.17:Math.max(186,H*.235),k=wide?1.5:1,tx0=wide?W*.93:W*1.0;
+ const trunk=[[tx0,gy+30],[tx0-14*k,H*.62],[tx0+34*k,H*.4],[tx0-20*k,by-10*k]],up=[[tx0-20*k,by-6*k],[tx0-34*k,by-50*k],[tx0-10*k,by-90*k],[tx0-46*k,-30]];
+ const bx=wide?W*.43:-W*.06,branch=[[tx0-6*k,by+52*k],[tx0-W*(wide?.12:.24),by-34*k],[bx+(tx0-bx)*.42,by+26*k],[bx,by-8*k]];
+ tx.fillStyle=bark;limb(trunk,66*k,40*k,r,.07);limb(up,40*k,20*k,r,.08);limb(branch,30*k,5*k,r,.22);
+ const tips=[],twig=(x,y,a,l,w,n)=>{const b=a+(r()-.5)*.9,x2=x+Math.cos(b)*l,y2=y+Math.sin(b)*l,P=[[x,y],[x+Math.cos(a)*l*.4,y+Math.sin(a)*l*.4],[x2-Math.cos(b)*l*.3,y2-Math.sin(b)*l*.3],[x2,y2]];
+  limb(P,w,w*.45,r,.2);tips.push([x2,y2],at(P,.6));if(snow&&w>1.6)cap(P,w*.8);if(n)for(let i=0;i<2;i++){const t=.45+r()*.55,q=at(P,t);twig(q[0],q[1],b+(i?.6:-.6)+(r()-.5)*.4,l*.68,w*.55,n-1)}};
+ const caps=[],cap=(P,w)=>caps.push([P,w]);
+ if(snow)cap(branch,11*k),cap(up,6*k);
+ for(let i=0;i<8;i++){const t=.16+i*.108,p=at(branch,t),below=i%4===3;twig(p[0],p[1],below?2.2:-1.95-(r()*.7),(below?26:44+r()*26)*(wide?1.5:.74),(8-i*.6)*k,2)}
+ for(const t of[.3,.7]){const p=at(up,t);twig(p[0],p[1],-2.7,60*k,8*k,2)}
+ /* snow sits on the upper edge */
+ tx.fillStyle=time===3?'#dbe5f1':'#fff';
+ for(const[P,w]of caps){const top=[],n=40;for(let i=0;i<=n;i++){const t=.04+i/n*.94,[x,y]=at(P,t),[x2,y2]=at(P,t+.01),flat=Math.abs(x2-x)/(Math.hypot(x2-x,y2-y)||1);top.push([x,y,w*flat*(.55+.45*Math.sin(i*.9+P[0][0])*Math.sin(i*.37))])}
+  tx.beginPath();const lift=P===branch?i=>(15-12*Math.pow(i/40,.8))*k*.72:()=>w*.4;top.forEach(([x,y],i)=>i?tx.lineTo(x,y-lift(i)+1):tx.moveTo(x,y-lift(i)+1));[...top].reverse().forEach(([x,y,q],i)=>tx.lineTo(x,y-lift(40-i)-Math.max(0,q)));tx.closePath();tx.fill()}
+ /* leaves or blossom */
+ if(!snow){const C=LEAF[season];for(const[x,y]of tips)for(let i=0;i<(season===2?6:5);i++){const a=r()*7,q=r()*17*k;leaf(tx,x+Math.cos(a)*q,y+Math.sin(a)*q,(season===1?4.2:6.5)*k*(.7+r()*.6),r()*7,C[r()*C.length|0])}}
+ /* ground over the trunk's foot */
+ tx.fillStyle=gr;tx.beginPath();tx.moveTo(0,gy+6);tx.bezierCurveTo(W*.3,gy+22,W*.55,gy+4,W*.72,gy+2);tx.bezierCurveTo(W*.85,gy-2,W*.93,gy-8,W,gy-6);tx.lineTo(W,H);tx.lineTo(0,H);tx.fill();
+ /* hang the strips where the branch really is */
+ const sw=strips[0].el.offsetWidth,n=strips.length,mid=wide?W*.655:W*.455,gap=wide?sw*1.22:Math.min(sw*1.13,(W-sw-30)/(n-1||1));
+ strips.forEach((s,i)=>{const x=mid+(i-(n-1)/2)*gap;let best=[0,0],bd=1e9;for(let t=0;t<=1;t+=.004){const p=at(branch,t),e=Math.abs(p[0]-x);if(e<bd){bd=e;best=p}}
+  s.x=x;s.y=best[1];const room=gy-12-sh-best[1],cord=Math.max(20,Math.min(i%2?84*k:44*k,room-(i%2?0:26)));s.el.style.setProperty('--cord',cord+'px');s.len=cord+sh;s.cl=cord+28;
+  const c=sw/2;s.el.querySelector('path').setAttribute('d',`M${c-3} 0L${c-1} ${cord+22}M${c+4} 0L${c+1} ${cord+22}M${c-9} 3q9 9 19 0M${c-9} -2q9 9 19 0`)});
+ seed();place();
+}
+function leaf(c,x,y,s,a,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=col;c.beginPath();
+ if(season===1)for(let i=0;i<5;i++){c.rotate(1.2566);c.moveTo(0,0);c.ellipse(0,-s*.62,s*.42,s*.62,0,0,7)}
+ else if(season===3)for(let i=0;i<5;i++){const b=-1.57+(i-2)*.72,l=s*(i===2?1.35:i%4?1.15:.8);c.moveTo(Math.cos(b-1.4)*s*.3,Math.sin(b-1.4)*s*.3);c.lineTo(Math.cos(b)*l,Math.sin(b)*l);c.lineTo(Math.cos(b+1.4)*s*.3,Math.sin(b+1.4)*s*.3)}
+ else c.ellipse(0,0,s*.5,s*1.1,0,0,7);
+ c.fill();c.restore()}
+
+/* ---------- what falls ---------- */
+function seed(){const n=still?0:Math.round((season===0?W/9:season===2?W/90:W/28));bits=Array.from({length:Math.min(n,110)},()=>({x:Math.random()*W,y:Math.random()*H,s:season===0?1+Math.random()*2.4:4+Math.random()*3,v:14+Math.random()*24,p:Math.random()*7,c:LEAF[season][Math.random()*LEAF[season].length|0]}))}
+
+/* ---------- swing ---------- */
+let wind=0,last=0;
+const place=()=>strips.forEach(s=>{s.el.style.transform=`translate(${s.x}px,${s.y}px) rotate(${s.a}rad)`;s.paper.style.transform=`translateY(${s.drop}px)`;s.cord.style.transform=`scaleY(${1+s.drop/s.cl})`});
+function step(ts){
+ const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;wind*=.97;const t=ts/1000;
+ for(const s of strips){if(!s.held){s.v+=(-(s.a)*17-s.v*.85+wind*1.3+Math.sin(t*.8+s.i*1.7)*Math.sin(t*.31+s.i)*.16)*dt;s.a+=s.v*dt}
+  if(!s.held){s.dv+=(-s.drop*160-s.dv*13)*dt;s.drop+=s.dv*dt}}
+ place();
+ ax.clearRect(0,0,W,H);
+ for(const b of bits){b.y+=b.v*dt;b.x+=(Math.sin(t+b.p)*12+wind*60)*dt;if(b.y>H-30){b.y=-10;b.x=Math.random()*W}if(b.x<-10)b.x=W+9;if(b.x>W+10)b.x=-9;
+  if(season===0){ax.fillStyle='#fff';ax.globalAlpha=.85;ax.beginPath();ax.arc(b.x,b.y,b.s,0,7);ax.fill()}else leaf(ax,b.x,b.y,b.s,t*.8+b.p,b.c)}
+ ax.globalAlpha=1;requestAnimationFrame(step)}
+
+for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
+ s.el.addEventListener('pointerdown',e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;a0=s.a;moved=false;s.pull=0;s.down=true});
+ addEventListener('pointermove',e=>{if(!s.down){return}const dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!moved&&Math.hypot(dx,dy)>8){moved=true;s.held=true;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
+  if(moved){const a=Math.max(-.75,Math.min(.75,a0-dx/(s.len*.8))),n=performance.now();s.v=s.v*.5+(a-la)/Math.max(.008,(n-lt)/1000)*.5;s.v=Math.max(-5,Math.min(5,s.v));la=a;lt=n;s.a=a;s.drop=Math.max(0,Math.min(60,dy*.5));s.pull=dy;if(still)place()}
+  else{la=s.a;lt=performance.now()}});
+ const up=e=>{if(!s.down)return;s.down=false;s.held=false;if(e.type==='pointerup'&&s.pull>70)s.el.click();if(still){s.a=s.v=s.drop=0;place()}};
+ addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ s.el.addEventListener('dragstart',e=>e.preventDefault());
+ /* a tap or a pull down opens the site; a sideways swing does not (detail is 0 for the keyboard and for our own click) */
+ s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}s.dv=260});
+ s.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!s.held)s.v+=Math.max(-1,Math.min(1,-(e.movementX||0)/12))});}
+
+$('lang').onclick=()=>{lang=1-lang;store.set('lt-lang',lang);words();draw()};
+$('season').onclick=()=>{season=(season+1)%4;words();draw();wind=2.2};
+$('time').onclick=()=>{time=(time+1)%4;words();draw()};
+let rt;addEventListener('resize',()=>{if(main.clientWidth===W&&main.clientHeight===H)return;clearTimeout(rt);rt=setTimeout(draw,80)});
+words();draw();
+if(!still){wind=1.6;requestAnimationFrame(step)}
+}
+</script>
+</body>
+</html>
