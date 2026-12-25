@@ -211,7 +211,7 @@ for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  s.el.addEventListener('dragstart',e=>e.preventDefault());
  /* a tap or a pull down opens the site; a sideways swing does not (detail is 0 for the keyboard and for our own click) */
- s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('string');s.dv=260});
+ s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('click');s.dv=260});
  s.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!s.held)s.v+=Math.max(-1,Math.min(1,-(e.movementX||0)/12))});}
 
 Sound.button($('sound'));
