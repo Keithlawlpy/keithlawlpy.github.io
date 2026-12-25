@@ -57,7 +57,13 @@ footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-are
  .big{font-size:clamp(46px,7svh,72px)}.name{font-size:28px}.what{font-size:16px}.strip svg.art{width:112px}
  footer{justify-content:flex-start;padding-left:calc(7vw - 8px)}}
 @media(max-height:700px){.what{display:none}.strip svg.art{width:64px}}
+/* coming back from one of the sites, the view follows the paper up: the old page drops away and the tree comes down from above */
+::view-transition-group(root){animation-duration:.75s}
+::view-transition-old(root),::view-transition-new(root){animation:.75s cubic-bezier(.3,.7,.15,1) both;mix-blend-mode:normal}
+::view-transition-old(root){animation-name:drop-away}::view-transition-new(root){animation-name:come-down}
+@keyframes drop-away{to{transform:translateY(100%)}}@keyframes come-down{from{transform:translateY(-100%)}}
 </style>
+<script>if(/^#back-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.head.insertAdjacentHTML('beforeend','<link rel="expect" href="#drawn" blocking="render"><style id="vt">@view-transition{navigation:auto}</style>')</script>
 </head>
 <body>
 <main>
@@ -71,10 +77,10 @@ footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-are
 {
 /* ---------- the sites: add another entry to hang another strip ---------- */
 const LINKS=[
- {c:'--shu',big:['写真手帖','寫真手帖'],name:['Camera guide','拍攝手帖'],what:['Settings and tips for my X\u2060-\u2060S20','X-S20 設定與貼士'],
+ {id:'guide',c:'--shu',big:['写真手帖','寫真手帖'],name:['Camera guide','拍攝手帖'],what:['Settings and tips for my X\u2060-\u2060S20','X-S20 設定與貼士'],
   url:['https://keithlawlpy.github.io/Camera-use-guide/','https://keithlawlpy.github.io/Camera-use-guide/zh/'],
   art:'<path fill="#f7f1e3" d="M8 26h18l4-9h34l5 9h19v45H8z"/><path fill="#1c1915" d="M8 38h80v24H8z"/><path fill="#1c1915" d="M13 19h9v7h-9zM75 20h9v6h-9z"/><path fill="#b5822f" d="M36 20h20v5H36z"/><circle cx="49" cy="49" r="20" fill="#f7f1e3"/><circle cx="49" cy="49" r="16" fill="#1c1915"/><circle cx="49" cy="49" r="10" fill="#27405f"/><circle cx="45" cy="45" r="3.4" fill="#f7f1e3"/>'},
- {c:'--pine',big:['植物手帖','植物手帖'],name:['Plant notebook','植物筆記'],what:['Photos, watering and care jobs','相片、澆水同護理'],
+ {id:'plant',c:'--pine',big:['植物手帖','植物手帖'],name:['Plant notebook','植物筆記'],what:['Photos, watering and care jobs','相片、澆水同護理'],
   url:['https://keithlawlpy.github.io/plant-notebook/','https://keithlawlpy.github.io/plant-notebook/'],
   art:'<path fill="none" stroke="#f7f1e3" stroke-width="3" stroke-linecap="round" d="M48 56C47 42 40 34 30 28M48 56c1-16 6-26 18-34M48 56c4-9 12-12 24-13"/><path fill="#a9cf7e" d="M34 32C16 36 8 24 10 9c15 0 27 8 24 23z"/><path fill="#d8e6a8" d="M62 27C54 12 62 2 78 0c5 14-1 26-16 27z"/><path fill="#a9cf7e" d="M68 45c2-12 12-15 24-10-2 11-12 17-24 10z"/><path fill="#d98a4e" d="M27 54h42l-6 27H33z"/><path fill="#f0b27a" d="M24 50h48v9H24z"/>'}];
 const T={say:['Pull one down to open it.','拉一拉就開。'],lang:['中文','English'],
@@ -170,10 +176,11 @@ function seed(){const n=still?0:Math.round((season===0?W/9:season===2?W/90:W/28)
 
 /* ---------- swing ---------- */
 let wind=0,last=0;
-const place=()=>strips.forEach(s=>{s.el.style.transform=`translate(${s.x}px,${s.y}px) rotate(${s.a}rad)`;s.paper.style.transform=`translateY(${s.drop}px)`;s.cord.style.transform=`scaleY(${1+s.drop/s.cl})`});
+const place=()=>strips.forEach(s=>{s.el.style.transform=`translate(${s.x}px,${s.y+(s.up||0)}px) rotate(${s.a}rad)`;s.paper.style.transform=`translateY(${s.drop}px)`;s.cord.style.transform=`scaleY(${1+s.drop/s.cl})`});
 function step(ts){
  const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;wind*=.97;const t=ts/1000;
- for(const s of strips){if(!s.held){s.v+=(-(s.a)*17-s.v*.85+wind*1.3+Math.sin(t*.8+s.i*1.7)*Math.sin(t*.31+s.i)*.16)*dt;s.a+=s.v*dt}
+ for(const s of strips){if(s.up){s.vu+=(-s.up*110-s.vu*15)*dt;s.up+=s.vu*dt;if(Math.abs(s.up)+Math.abs(s.vu)<.5)s.up=0}
+  if(!s.held){s.v+=(-(s.a)*17-s.v*.85+wind*1.3+Math.sin(t*.8+s.i*1.7)*Math.sin(t*.31+s.i)*.16)*dt;s.a+=s.v*dt}
   if(!s.held){s.dv+=(-s.drop*160-s.dv*13)*dt;s.drop+=s.dv*dt}}
  place();
  ax.clearRect(0,0,W,H);
@@ -199,8 +206,15 @@ $('season').onclick=()=>{season=(season+1)%4;words();draw();wind=2.2};
 $('time').onclick=()=>{time=(time+1)%4;words();draw()};
 let rt;addEventListener('resize',()=>{if(main.clientWidth===W&&main.clientHeight===H)return;clearTimeout(rt);rt=setTimeout(draw,80)});
 words();draw();
+/* arriving with #back-guide or #back-plant: that paper has just shot up from its site, so it lands on the branch and swings.
+   Where the browser can't move from page to page, it flies in from below instead. */
+{const b=location.hash.replace('#back-',''),s=strips.find((_,i)=>LINKS[i].id===b);
+ if(s){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+  setTimeout(()=>$('vt')?.remove(),1500);
+  if(!still){s.a=.12;s.v=-.8;s.up=H;s.vu=0;place();addEventListener('pagereveal',e=>{if(e.viewTransition){s.up=0;s.dv=420;place()}},{once:true})}}}
 if(!still){wind=1.6;requestAnimationFrame(step)}
 }
 </script>
+<i id="drawn" hidden></i><!-- the move from another page waits until the tree is drawn -->
 </body>
 </html>
