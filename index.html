@@ -71,8 +71,9 @@ footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-are
  <header><h1>keith</h1><p id="say"></p></header>
  <nav id="nav"></nav>
  <canvas id="air" aria-hidden="true"></canvas>
- <footer><button id="season" type="button"></button><button id="time" type="button"></button><button id="lang" type="button"></button></footer>
+ <footer><button id="season" type="button"></button><button id="time" type="button"></button><button id="lang" type="button"></button><button id="sound" type="button"></button></footer>
 </main>
+<script src="sound.js"></script>
 <script>
 {
 /* ---------- the sites: add another entry to hang another strip ---------- */
@@ -83,7 +84,7 @@ const LINKS=[
  {id:'plant',c:'--pine',big:['植物手帖','植物手帖'],name:['Plant notebook','植物筆記'],what:['Photos, watering and care jobs','相片、澆水同護理'],
   url:['https://keithlawlpy.github.io/plant-notebook/','https://keithlawlpy.github.io/plant-notebook/'],
   art:'<path fill="none" stroke="#f7f1e3" stroke-width="3" stroke-linecap="round" d="M48 56C47 42 40 34 30 28M48 56c1-16 6-26 18-34M48 56c4-9 12-12 24-13"/><path fill="#a9cf7e" d="M34 32C16 36 8 24 10 9c15 0 27 8 24 23z"/><path fill="#d8e6a8" d="M62 27C54 12 62 2 78 0c5 14-1 26-16 27z"/><path fill="#a9cf7e" d="M68 45c2-12 12-15 24-10-2 11-12 17-24 10z"/><path fill="#d98a4e" d="M27 54h42l-6 27H33z"/><path fill="#f0b27a" d="M24 50h48v9H24z"/>'}];
-const T={say:['Pull one down to open it.','拉一拉就開。'],lang:['中文','English'],
+const T={say:['Pull one down to open it.','拉一拉就開。'],lang:['中文','English'],sound:[['Sound off','Sound on'],['聲音：關','聲音：開']],
  season:[['Winter','Spring','Summer','Autumn'],['冬','春','夏','秋']],time:[['Morning','Day','Dusk','Night'],['清晨','日間','黃昏','夜晚']],
  seasonTip:['Change the season','轉季節'],timeTip:['Change the time of day','轉時間']};
 const SKY=[ /* top, low, text, tree, disc, disc height */
@@ -112,6 +113,7 @@ function words(){
  $('say').textContent=T.say[lang];$('lang').textContent=T.lang[lang];$('lang').lang=lang?'en':'zh-Hant';
  $('season').textContent=T.season[lang][season];$('season').setAttribute('aria-label',T.season[lang][season]+'. '+T.seasonTip[lang]);
  $('time').textContent=T.time[lang][time];$('time').setAttribute('aria-label',T.time[lang][time]+'. '+T.timeTip[lang]);
+ Sound.paint();
  strips.forEach(({el},i)=>{const l=LINKS[i];el.href=l.url[lang];
   el.querySelector('.big').textContent=l.big[lang];el.querySelector('.name').textContent=l.name[lang];el.querySelector('.what').textContent=l.what[lang]});
 }
@@ -198,11 +200,12 @@ for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  s.el.addEventListener('dragstart',e=>e.preventDefault());
  /* a tap or a pull down opens the site; a sideways swing does not (detail is 0 for the keyboard and for our own click) */
- s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}s.dv=260});
+ s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('string');s.dv=260});
  s.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!s.held)s.v+=Math.max(-1,Math.min(1,-(e.movementX||0)/12))});}
 
+Sound.button($('sound'),v=>$('sound').textContent=T.sound[lang][+v]);
 $('lang').onclick=()=>{lang=1-lang;store.set('lt-lang',lang);words();draw()};
-$('season').onclick=()=>{season=(season+1)%4;words();draw();wind=2.2};
+$('season').onclick=()=>{season=(season+1)%4;words();draw();Sound.fx('season');wind=2.2};
 $('time').onclick=()=>{time=(time+1)%4;words();draw()};
 let rt;addEventListener('resize',()=>{if(main.clientWidth===W&&main.clientHeight===H)return;clearTimeout(rt);rt=setTimeout(draw,80)});
 words();draw();
