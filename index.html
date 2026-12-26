@@ -241,8 +241,8 @@ main.addEventListener('pointerdown',e=>{if(e.button)return;const[x,y]=spot(e),fr
 main.addEventListener('pointermove',e=>{const[x,y]=spot(e),n=performance.now(),h=hands.get(e.pointerId);
  if(!h){hands.set(e.pointerId,{x,y,vx:0,vy:0,t:n,down:false,puff:0});return}
  const s=Math.max(.008,(n-h.t)/1000);h.vx+=(lim((x-h.x)/s,1400)-h.vx)*.5;h.vy+=(lim((y-h.y)/s,1400)-h.vy)*.5;
- /* a finger drawn along the branch brushes it clean; in-between points, so a quick stroke leaves no gaps */
- if(h.down&&season===0){const m=Math.min(12,Math.ceil(Math.hypot(x-h.x,y-h.y)/16));let hit=0;for(let i=1;i<=m;i++)hit+=knock(h.x+(x-h.x)*i/m,h.y+(y-h.y)*i/m,24);if(hit>3)thud()}
+ /* a finger drawn along the branch, or the mouse just passing over it, brushes it clean; in-between points, so a quick stroke leaves no gaps */
+ if(season===0&&(h.down||e.pointerType==='mouse'&&!e.buttons)){const m=Math.min(12,Math.ceil(Math.hypot(x-h.x,y-h.y)/16));let hit=0;for(let i=1;i<=m;i++)hit+=knock(h.x+(x-h.x)*i/m,h.y+(y-h.y)*i/m,24);if(hit>3)thud()}
  h.x=x;h.y=y;h.t=n});
 const gone=e=>{const h=hands.get(e.pointerId);if(!h)return;if(e.type==='pointerup'&&e.pointerType==='mouse')h.down=false;else hands.delete(e.pointerId)};
 for(const t of['pointerup','pointercancel'])addEventListener(t,gone);main.addEventListener('pointerleave',gone);
