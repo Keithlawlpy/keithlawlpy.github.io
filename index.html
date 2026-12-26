@@ -26,7 +26,10 @@
 <style>
 /* A link tree that is a tree: each site is a paper strip tied to one branch.
    Sky = time of day, leaves = season. To add a site, add one entry to LINKS in the script. */
+@property --sky1{syntax:"<color>";inherits:true;initial-value:#8fbfd0}
+@property --sky2{syntax:"<color>";inherits:true;initial-value:#d9e8e4}
 :root{
+ --back:cubic-bezier(.3,1.6,.5,1); /* past the end, then settles */
  --sky1:#8fbfd0;--sky2:#d9e8e4;--ink:#14262e;--ground:#f4f5f0;--gink:#14262e;
  --shadow:rgb(24 52 66/.34);--paper:#f7f1e3;--shu:#b3361f;--pine:#2c5b3c;
  --disp:"WDXL Lubrifont JP N","WDXL Lubrifont TC","Noto Sans TC",sans-serif;
@@ -39,10 +42,13 @@ body{margin:0;color:var(--ink);font:500 16px/1.5 var(--read);overflow-x:clip}
 main{position:relative;height:max(100svh,640px);overflow:hidden;background:linear-gradient(var(--sky1),color-mix(in oklab,var(--sky1) 90%,var(--sky2)) 17%,color-mix(in oklab,var(--sky1) 65%,var(--sky2)) 34%,color-mix(in oklab,var(--sky1) 35%,var(--sky2)) 51%,color-mix(in oklab,var(--sky1) 10%,var(--sky2)) 68%,var(--sky2) 85%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #air{z-index:3;pointer-events:none}
+/* the old tree fades over the new one when the season or the time changes */
+.was{z-index:1;pointer-events:none;animation:fade .28s cubic-bezier(.45,0,.4,1) forwards}@keyframes fade{to{opacity:0}}
 header{position:absolute;z-index:2;left:max(24px,env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}
 h1{margin:0;font:400 clamp(54px,15vw,120px)/.95 var(--disp)}
 header p{margin:8px 0 0;font-size:17px}
 button{font:inherit;color:inherit;background:none;border:0;min-height:44px;padding:0 8px;cursor:pointer;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;white-space:nowrap}
+footer button{transition:scale .2s var(--back)}footer button:active{scale:.9;transition-duration:.08s}
 #sound{display:grid;place-items:center;width:44px;padding:0}#sound svg{width:26px;height:26px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 nav a{position:absolute;z-index:2;left:0;top:0;width:var(--sw);height:calc(var(--sh) + var(--cord));margin-left:calc(var(--sw)/-2);
@@ -51,7 +57,9 @@ nav a:active{cursor:grabbing}
 nav a:focus-visible{outline:0}nav a:focus-visible .strip{outline:3px solid var(--ink);outline-offset:4px}
 .cord{position:absolute;left:0;top:-6px;width:100%;height:calc(var(--cord) + 34px);z-index:1;overflow:visible;fill:none;stroke:var(--paper);stroke-width:2;transform-origin:50% 0}
 .strip{position:absolute;left:0;right:0;top:var(--cord);height:var(--sh);padding:44px 14px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;
- background:var(--c) var(--grain);filter:drop-shadow(0 7px 7px var(--shadow));clip-path:none}
+ background:var(--c) var(--grain);filter:drop-shadow(0 7px 7px var(--shadow));clip-path:none;transform-origin:50% 21px;transition:scale .2s var(--back)}
+/* pulled far enough: letting go now opens it */
+nav a.armed .strip{scale:1.045}
 .strip::before{content:"";position:absolute;left:50%;top:15px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:var(--sky1)}
 .big{flex:1;writing-mode:vertical-rl;font:400 clamp(38px,min(11.4vw,6.1svh),56px)/1 var(--disp);letter-spacing:.06em;white-space:nowrap;display:flex;align-items:center}
 .strip svg.art{width:min(96px,56%);height:auto;margin:6px 0 10px;flex:none}
@@ -67,10 +75,12 @@ footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-are
 @media(max-width:360px){:root{--sw:126px}.strip{padding-inline:6px}}
 @media(max-height:700px){.what{display:none}.strip svg.art{width:64px}}
 /* coming back from one of the sites, the view follows the paper up: the old page drops away and the tree comes down from above */
-::view-transition-group(root){animation-duration:.75s}
-::view-transition-old(root),::view-transition-new(root){animation:.75s cubic-bezier(.3,.7,.15,1) both;mix-blend-mode:normal}
+::view-transition-group(root){animation-duration:.5s}
+::view-transition-old(root),::view-transition-new(root){animation:.5s cubic-bezier(.4,0,.1,1) both;mix-blend-mode:normal}
 ::view-transition-old(root){animation-name:drop-away}::view-transition-new(root){animation-name:come-down}
 @keyframes drop-away{to{transform:translateY(100%)}}@keyframes come-down{from{transform:translateY(-100%)}}
+@media(prefers-reduced-motion:no-preference){:root{transition:--sky1 .28s cubic-bezier(.45,0,.4,1),--sky2 .28s cubic-bezier(.45,0,.4,1)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.was{display:none}}
 </style>
 <script>if(/^#back-/.test(location.hash)&&!matchMedia('(prefers-reduced-motion:reduce)').matches)document.head.insertAdjacentHTML('beforeend','<link rel="expect" href="#drawn" blocking="render"><style id="vt">@view-transition{navigation:auto}</style>')</script>
 </head>
@@ -115,7 +125,7 @@ root.style.setProperty('--grain',grain);
 
 /* ---------- strips ---------- */
 $('nav').innerHTML=LINKS.map((l,i)=>`<a data-i="${i}" draggable="false" style="--c:var(${l.c})"><svg class="cord" aria-hidden="true"><path/></svg><span class="strip"><span class="big" aria-hidden="true"></span><svg class="art" viewBox="0 0 96 82" aria-hidden="true">${l.art}</svg><span class="name"></span><span class="what"></span></span></a>`).join('');
-strips=[...document.querySelectorAll('nav a')].map((el,i)=>({el,a:0,v:0,drop:0,dv:0,held:false,i,cl:60,paper:el.querySelector('.strip'),cord:el.querySelector('.cord')}));
+strips=[...document.querySelectorAll('nav a')].map((el,i)=>({el,a:0,v:0,lag:0,lv:0,drop:0,dv:0,held:false,going:false,i,cl:60,paper:el.querySelector('.strip'),cord:el.querySelector('.cord')}));
 
 function words(){
  root.lang=lang?'zh-Hant':'en';
@@ -188,16 +198,25 @@ function seed(){air.style.opacity=season===0?.85:1; /* snow is see-through as on
  const n=still?0:Math.round((season===0?W/9:season===2?W/90:W/28));bits=Array.from({length:Math.min(n,110)},()=>({x:Math.random()*W,y:Math.random()*H,s:season===0?1+Math.random()*2.4:4+Math.random()*3,v:14+Math.random()*24,p:Math.random()*7,c:LEAF[season][Math.random()*LEAF[season].length|0]}))}
 
 /* ---------- swing ---------- */
-let wind=0,last=0;
-const place=()=>strips.forEach(s=>{s.el.style.transform=`translate(${s.x}px,${s.y+(s.up||0)}px) rotate(${s.a}rad)`;s.paper.style.transform=`translateY(${s.drop}px)`;s.cord.style.transform=`scaleY(${1+s.drop/s.cl})`});
+let wind=0,gust=0,calm=1,last=0;
+/* the paper turns a little as it swings, trails behind its cord, and gets longer and narrower when it moves fast */
+const lim=(v,m)=>Math.max(-m,Math.min(m,v));
+const place=()=>strips.forEach(s=>{const up=s.up||0,k=still||s.held?0:Math.min(.07,Math.abs(s.dv)/6000+Math.abs(s.vu||0)/22000);
+ /* coming up from below it follows a curve, not a straight line */
+ s.el.style.transform=`translate(${s.x+Math.sin(Math.min(1,Math.abs(up)/H)*Math.PI)*46}px,${s.y+up}px) rotate(${s.a}rad)`;
+ s.paper.style.transform=`translateY(${s.drop}px) perspective(800px) rotateY(${still?0:lim(-s.v*6,13)}deg) rotate(${s.lag}rad) scale(${1-k*.5},${1+k})`;s.cord.style.transform=`scaleY(${1+s.drop/s.cl})`});
 function step(ts){
- const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;wind*=.97;const t=ts/1000;
+ const dt=Math.min(.033,(ts-last)/1000||.016);last=ts;wind*=Math.pow(.97,dt*60);
+ if(gust&&ts>gust){gust=0;wind=2.4}
+ /* while a strip is held, what falls slows down so the strip has the stage */
+ calm+=((strips.some(s=>s.held)?.3:1)-calm)*Math.min(1,dt*7);const t=ts/1000;
  for(const s of strips){if(s.up){s.vu+=(-s.up*110-s.vu*15)*dt;s.up+=s.vu*dt;if(Math.abs(s.up)+Math.abs(s.vu)<.5)s.up=0}
   if(!s.held){s.v+=(-(s.a)*17-s.v*.85+wind*1.3+Math.sin(t*.8+s.i*1.7)*Math.sin(t*.31+s.i)*.16)*dt;s.a+=s.v*dt}
-  if(!s.held){s.dv+=(-s.drop*160-s.dv*13)*dt;s.drop+=s.dv*dt}}
+  if(!s.held){s.dv+=(((s.going?26:0)-s.drop)*160-s.dv*13)*dt;s.drop+=s.dv*dt}
+  s.lv+=((lim(-s.v*.035,.09)-s.lag)*120-s.lv*9)*dt;s.lag+=s.lv*dt}
  place();
  ax.clearRect(0,0,W,H);
- for(const b of bits){b.y+=b.v*dt;b.x+=(Math.sin(t+b.p)*12+wind*60)*dt;if(b.y>H-30){b.y=-10;b.x=Math.random()*W}if(b.x<-10)b.x=W+9;if(b.x>W+10)b.x=-9;
+ for(const b of bits){b.y+=b.v*(1+.35*Math.sin(t*1.7+b.p))*calm*dt;b.x+=(Math.sin(t+b.p)*12*calm+wind*60)*dt;if(b.y>H-30){b.y=-10;b.x=Math.random()*W}if(b.x<-10)b.x=W+9;if(b.x>W+10)b.x=-9;
   if(season===0){ax.fillStyle='#fff';ax.beginPath();ax.arc(b.x,b.y,b.s,0,7);ax.fill()}else leaf(ax,b.x,b.y,b.s,t*.8+b.p,b.c)}
  requestAnimationFrame(step)}
 
@@ -205,19 +224,28 @@ for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
  s.el.addEventListener('pointerdown',e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;a0=s.a;moved=false;s.pull=0;s.down=true});
  addEventListener('pointermove',e=>{if(!s.down){return}const dx=e.clientX-sx,dy=e.clientY-sy;
   if(!moved&&Math.hypot(dx,dy)>8){moved=true;s.held=true;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
-  if(moved){const a=Math.max(-.75,Math.min(.75,a0-dx/(s.len*.8))),n=performance.now();s.v=s.v*.5+(a-la)/Math.max(.008,(n-lt)/1000)*.5;s.v=Math.max(-5,Math.min(5,s.v));la=a;lt=n;s.a=a;s.drop=Math.max(0,Math.min(60,dy*.5));s.pull=dy;if(still)place()}
+  if(moved){const a=Math.max(-.75,Math.min(.75,a0-dx/(s.len*.8))),n=performance.now();s.v=s.v*.5+(a-la)/Math.max(.008,(n-lt)/1000)*.5;s.v=Math.max(-5,Math.min(5,s.v));la=a;lt=n;s.a=a;s.drop=Math.max(0,Math.min(60,dy*.5));s.pull=dy;const ready=dy>70;if(ready!==s.ready){s.ready=ready;s.el.classList.toggle('armed',ready);if(ready&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}if(still)place()}
   else{la=s.a;lt=performance.now()}});
- const up=e=>{if(!s.down)return;s.down=false;s.held=false;if(e.type==='pointerup'&&s.pull>70)s.el.click();if(still){s.a=s.v=s.drop=0;place()}};
+ const up=e=>{if(!s.down)return;s.down=false;s.held=false;s.ready=false;s.el.classList.remove('armed');if(e.type==='pointerup'&&s.pull>70)s.el.click();if(still){s.a=s.v=s.drop=0;place()}};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  s.el.addEventListener('dragstart',e=>e.preventDefault());
  /* a tap or a pull down opens the site; a sideways swing does not (detail is 0 for the keyboard and for our own click) */
- s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('click');s.dv=260});
+ s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('click');s.dv=260;
+  /* stays pulled down while its site loads, so a slow connection still shows an answer */
+  if(!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)){s.going=true;setTimeout(()=>s.going=false,8000)}});
  s.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!s.held)s.v+=Math.max(-1,Math.min(1,-(e.movementX||0)/12))});}
+
+addEventListener('pageshow',e=>{if(e.persisted)strips.forEach(s=>s.going=false)});
+document.addEventListener('touchstart',()=>{},{passive:true}); /* lets iPhones show the pressed state */
+/* the drawing before the change lies on top for a moment and fades */
+const change=fn=>{let was;if(!still){document.querySelector('.was')?.remove();was=document.createElement('canvas');was.className='was';was.width=tree.width;was.height=tree.height;was.getContext('2d').drawImage(tree,0,0);was.onanimationend=()=>was.remove()}
+ fn();words();draw();if(was)tree.after(was)};
 
 Sound.button($('sound'));
 $('lang').onclick=()=>{lang=1-lang;store.set('lt-lang',lang);words();draw()};
-$('season').onclick=()=>{season=(season+1)%4;words();draw();Sound.fx('season');wind=2.2};
-$('time').onclick=()=>{time=(time+1)%4;words();draw()};
+/* a small breath back, then the gust that brings the new season */
+$('season').onclick=()=>{change(()=>{season=(season+1)%4});Sound.fx('season');if(!still){wind=-1;gust=performance.now()+140}};
+$('time').onclick=()=>change(()=>{time=(time+1)%4});
 let rt;addEventListener('resize',()=>{if(main.clientWidth===W&&main.clientHeight===H)return;clearTimeout(rt);rt=setTimeout(draw,80)});
 words();draw();
 /* arriving with #back-guide or #back-plant: that paper has just shot up from its site, so it lands on the branch and swings.
