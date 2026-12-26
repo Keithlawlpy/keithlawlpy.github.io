@@ -39,9 +39,11 @@
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;background:var(--sky1)}
 body{margin:0;color:var(--ink);font:500 16px/1.5 var(--read);overflow-x:clip}
-main{position:relative;height:max(100svh,640px);overflow:hidden;background:linear-gradient(var(--sky1),color-mix(in oklab,var(--sky1) 90%,var(--sky2)) 17%,color-mix(in oklab,var(--sky1) 65%,var(--sky2)) 34%,color-mix(in oklab,var(--sky1) 35%,var(--sky2)) 51%,color-mix(in oklab,var(--sky1) 10%,var(--sky2)) 68%,var(--sky2) 85%)}
+main{position:relative;height:max(100svh,640px);overflow:hidden;user-select:none;-webkit-user-select:none;background:linear-gradient(var(--sky1),color-mix(in oklab,var(--sky1) 90%,var(--sky2)) 17%,color-mix(in oklab,var(--sky1) 65%,var(--sky2)) 34%,color-mix(in oklab,var(--sky1) 35%,var(--sky2)) 51%,color-mix(in oklab,var(--sky1) 10%,var(--sky2)) 68%,var(--sky2) 85%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #air{z-index:3;pointer-events:none}
+/* a finger on the sky plays with the snow; where the whole page fits the screen it doesn't scroll as well (two fingers still zoom) */
+main.fits{touch-action:pinch-zoom}
 /* the old tree fades over the new one when the season or the time changes */
 .was{z-index:1;pointer-events:none;animation:fade .28s cubic-bezier(.45,0,.4,1) forwards}@keyframes fade{to{opacity:0}}
 header{position:absolute;z-index:2;left:max(24px,env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}
@@ -55,6 +57,9 @@ nav a{position:absolute;z-index:2;left:0;top:0;width:var(--sw);height:calc(var(-
  transform-origin:50% 0;color:var(--paper);text-decoration:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;will-change:transform}
 nav a:active{cursor:grabbing}
 nav a:focus-visible{outline:0}nav a:focus-visible .strip{outline:3px solid var(--ink);outline-offset:4px}
+/* the first bit of cord belongs to the branch, so a tap on the snow there doesn't open a site */
+nav a{pointer-events:none}nav .strip,nav a::before{pointer-events:auto}
+nav a::before{content:"";position:absolute;inset:30px 0 auto;height:max(0px,var(--cord) - 30px)}
 .cord{position:absolute;left:0;top:-6px;width:100%;height:calc(var(--cord) + 34px);z-index:1;overflow:visible;fill:none;stroke:var(--paper);stroke-width:2;transform-origin:50% 0}
 .strip{position:absolute;left:0;right:0;top:var(--cord);height:var(--sh);padding:44px 14px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;
  background:var(--c) var(--grain);filter:drop-shadow(0 7px 7px var(--shadow));clip-path:none;transform-origin:50% 21px;transition:scale .2s var(--back)}
@@ -87,6 +92,7 @@ footer{position:absolute;z-index:4;left:0;right:0;bottom:calc(8px + env(safe-are
 <body>
 <main>
  <canvas id="tree" aria-hidden="true"></canvas>
+ <canvas id="pile" aria-hidden="true"></canvas>
  <header><h1>keith</h1><p id="say"></p></header>
  <nav id="nav"></nav>
  <canvas id="air" aria-hidden="true"></canvas>
@@ -117,8 +123,8 @@ const store={get(k){try{return localStorage.getItem(k)}catch(_){return null}},se
 const now=new Date(),h=now.getHours();
 let lang=(store.get('lt-lang')??(/^zh/.test(navigator.language)?'1':'0'))==='1'?1:0;
 let season=Math.floor(((now.getMonth()+1)%12)/3),time=h<5||h>=19?3:h<9?0:h<16?1:2;
-const main=document.querySelector('main'),tree=$('tree'),air=$('air'),tx=tree.getContext('2d'),ax=air.getContext('2d');
-let W,H,strips=[],bits=[];
+const main=document.querySelector('main'),tree=$('tree'),air=$('air'),pile=$('pile'),tx=tree.getContext('2d'),ax=air.getContext('2d'),px=pile.getContext('2d');
+let W,H,strips=[],bits=[],tips=[];
 
 const grain="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='600'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .6' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .3 -.08'/%3E%3C/filter%3E%3Crect width='260' height='600' filter='url(%23n)'/%3E%3C/svg%3E\")";
 root.style.setProperty('--grain',grain);
@@ -149,7 +155,8 @@ function limb(P,w0,w1,r,rough){ /* a tapering stroke with a hand-cut edge */
 }
 function draw(){
  W=main.clientWidth;H=main.clientHeight;const d=Math.min(devicePixelRatio||1,2),wide=W>=1000;
- for(const c of[tree,air]){c.width=W*d;c.height=H*d;c.getContext('2d').setTransform(d,0,0,d,0,0)}
+ main.classList.toggle('fits',H<=innerHeight+1);
+ for(const c of[tree,pile,air]){c.width=W*d;c.height=H*d;c.getContext('2d').setTransform(d,0,0,d,0,0)}
  const [s1,s2,ink,bark,disc,dy,shadow]=SKY[time],gr=GROUND[season][time],set=(k,v)=>root.style.setProperty(k,v);
  set('--sky1',s1);set('--sky2',s2);set('--ink',ink);set('--shadow',shadow);const darkGround=time===3&&season>0||time===2&&season>0;set('--gink',darkGround?'#f7f1e3':'#17242b');
  document.querySelector('meta[name=theme-color]').content=s1;
@@ -166,16 +173,16 @@ function draw(){
  const trunk=[[tx0,gy+30],[tx0-14*k,H*.62],[tx0+34*k,H*.4],[tx0-20*k,by-10*k]],up=[[tx0-20*k,by-6*k],[tx0-34*k,by-50*k],[tx0-10*k,by-90*k],[tx0-46*k,-30]];
  const bx=wide?W*.43:-W*.06,branch=[[tx0-6*k,by+52*k],[tx0-W*(wide?.12:.24),by-34*k],[bx+(tx0-bx)*.42,by+26*k],[bx,by-8*k]];
  tx.fillStyle=bark;limb(trunk,66*k,40*k,r,.07);limb(up,40*k,20*k,r,.08);limb(branch,30*k,5*k,r,.22);
- const tips=[],twig=(x,y,a,l,w,n)=>{const b=a+(r()-.5)*.9,x2=x+Math.cos(b)*l,y2=y+Math.sin(b)*l,P=[[x,y],[x+Math.cos(a)*l*.4,y+Math.sin(a)*l*.4],[x2-Math.cos(b)*l*.3,y2-Math.sin(b)*l*.3],[x2,y2]];
+ tips=[];const twig=(x,y,a,l,w,n)=>{const b=a+(r()-.5)*.9,x2=x+Math.cos(b)*l,y2=y+Math.sin(b)*l,P=[[x,y],[x+Math.cos(a)*l*.4,y+Math.sin(a)*l*.4],[x2-Math.cos(b)*l*.3,y2-Math.sin(b)*l*.3],[x2,y2]];
   limb(P,w,w*.45,r,.2);tips.push([x2,y2],at(P,.6));if(snow&&w>1.6)cap(P,w*.8);if(n)for(let i=0;i<2;i++){const t=.45+r()*.55,q=at(P,t);twig(q[0],q[1],b+(i?.6:-.6)+(r()-.5)*.4,l*.68,w*.55,n-1)}};
  const caps=[],cap=(P,w)=>caps.push([P,w]);
  if(snow)cap(branch,11*k),cap(up,6*k);
  for(let i=0;i<8;i++){const t=.16+i*.108,p=at(branch,t),below=i%4===3;twig(p[0],p[1],below?2.2:-1.95-(r()*.7),(below?26:44+r()*26)*(wide?1.5:.74),(8-i*.6)*k,2)}
  for(const t of[.3,.7]){const p=at(up,t);twig(p[0],p[1],-2.7,60*k,8*k,2)}
- /* snow sits on the upper edge */
- tx.fillStyle=time===3?'#dbe5f1':'#fff';
- for(const[P,w]of caps){const top=[],n=40;for(let i=0;i<=n;i++){const t=.04+i/n*.94,[x,y]=at(P,t),[x2,y2]=at(P,t+.01),flat=Math.abs(x2-x)/(Math.hypot(x2-x,y2-y)||1);top.push([x,y,w*flat*(.55+.45*Math.sin(i*.9+P[0][0])*Math.sin(i*.37))])}
-  tx.beginPath();const lift=P===branch?i=>(15-12*Math.pow(i/40,.8))*k*.72:()=>w*.4;top.forEach(([x,y],i)=>i?tx.lineTo(x,y-lift(i)+1):tx.moveTo(x,y-lift(i)+1));[...top].reverse().forEach(([x,y,q],i)=>tx.lineTo(x,y-lift(40-i)-Math.max(0,q)));tx.closePath();tx.fill()}
+ /* snow sits on the upper edge: a row of points along each limb, each with its own depth */
+ heap(caps.map(([P,w])=>{const pts=[],n=40;for(let i=0;i<=n;i++){const t=.04+i/n*.94,[x,y]=at(P,t),[x2,y2]=at(P,t+.01),flat=Math.abs(x2-x)/(Math.hypot(x2-x,y2-y)||1);
+  pts.push({x,y:y-(P===branch?(15-12*Math.pow(i/n,.8))*k*.72:w*.4),flat,full:Math.max(0,w*flat*(.55+.45*Math.sin(i*.9+P[0][0])*Math.sin(i*.37)))})}
+  return{pts,main:P===branch}}));
  /* leaves or blossom */
  if(!snow){const C=LEAF[season];for(const[x,y]of tips)for(let i=0;i<(season===2?6:5);i++){const a=r()*7,q=r()*17*k;leaf(tx,x+Math.cos(a)*q,y+Math.sin(a)*q,(season===1?4.2:6.5)*k*(.7+r()*.6),r()*7,C[r()*C.length|0])}}
  /* ground over the trunk's foot */
@@ -193,9 +200,65 @@ function leaf(c,x,y,s,a,col){c.save();c.translate(x,y);c.rotate(a);c.fillStyle=c
  else c.ellipse(0,0,s*.5,s*1.1,0,0,7);
  c.fill();c.restore()}
 
+/* ---------- the snow on the tree ---------- */
+let caps=[],cols=[],clumps=[],slides=[],dirty=false,drawn=0;
+const COL=6;
+function heap(next){
+ /* the same tree again (only the light changed): the snow stays as it was left */
+ const same=next.length&&next.length===caps.length&&heap.w===W&&heap.h===H;
+ next.forEach((c,j)=>c.pts.forEach((p,i)=>p.d=same?caps[j].pts[i].d:p.full));
+ caps=next;heap.w=W;heap.h=H;cols=[];slides=[];clumps=[];
+ for(const c of caps)for(let i=1;i<c.pts.length;i++){const a=c.pts[i-1],b=c.pts[i];
+  for(let q=Math.floor(Math.min(a.x,b.x)/COL);q<=Math.max(a.x,b.x)/COL;q++)(cols[q]??=[]).push([c,i])}
+ paintPile()}
+function paintPile(){dirty=false;px.clearRect(0,0,W,H);px.fillStyle=snowCol();
+ for(const{pts}of caps){px.beginPath();pts.forEach((p,i)=>i?px.lineTo(p.x,p.y+Math.min(1,p.d)):px.moveTo(p.x,p.y+Math.min(1,p.d)));
+  for(let i=pts.length-1;i>=0;i--)px.lineTo(pts[i].x,pts[i].y-pts[i].d);px.closePath();px.fill()}}
+const snowCol=()=>time===3?'#dbe5f1':'#fff';
+/* knock the snow off around a point; it lets go in the middle first and the slide runs outwards */
+function knock(x,y,R){let hit=0;
+ for(const c of caps)for(const p of c.pts){const e=Math.hypot(p.x-x,p.y-y)/R;if(e<1&&p.d>.4){hit+=p.d;slides.push({p,part:Math.min(1,(1-e*e)*1.7),wait:still?0:e*.13})}}
+ if(still){slide(0);paintPile()}
+ return hit}
+function slide(dt){slides=slides.filter(q=>{if((q.wait-=dt)>0)return true;const p=q.p,off=p.d*q.part;p.d-=off;dirty=true;
+ if(!still)for(let n=off*.45+Math.random();n>=1&&clumps.length<320;n--)clumps.push({x:p.x+(Math.random()-.5)*9,y:p.y-Math.random()*off,s:.9+Math.pow(Math.random(),3)*4.6,vx:(Math.random()-.5)*38,vy:-Math.random()*34,end:H-(W>=1000?86:68)+Math.random()*40});
+ return false})}
+/* out of the snow season a knock shakes a few leaves or petals loose instead */
+function shake(x,y,R){const near=tips.filter(t=>Math.hypot(t[0]-x,t[1]-y)<R);if(!near.length||still)return 0;
+ for(let i=0;i<9&&bits.length<240;i++){const t=near[Math.random()*near.length|0];bits.push({...bit(),x:t[0]+(Math.random()-.5)*14,y:t[1]+(Math.random()-.5)*14,v:34+Math.random()*34,ux:(Math.random()-.5)*90,uy:-Math.random()*40,once:true})}
+ return near.length}
+const loosen=(x,y,R)=>season===0?knock(x,y,R):shake(x,y,R*1.3);
+/* the branch gives a little when it is hit, and the papers feel it */
+const jolt=(x,f)=>strips.forEach(s=>{if(s.held)return;const n=Math.max(0,1-Math.abs(s.x-x)/(W*.6))*f;s.dv+=130*n;s.v+=(s.x<x?-.35:.35)*n});
+let heard=0;const thud=()=>{const n=performance.now();if(n-heard>260){heard=n;Sound.fx('drop')}};
+
+/* ---------- a finger or the mouse in the air ---------- */
+const hands=new Map(),REACH=95;
+const spot=e=>{const b=main.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+main.addEventListener('pointerdown',e=>{if(e.button)return;const[x,y]=spot(e),free=!e.target.closest('a,button');
+ hands.set(e.pointerId,{x,y,vx:0,vy:0,t:performance.now(),down:free,puff:free?1:0});
+ if(free&&loosen(x,y,46)){jolt(x,1);thud()}});
+main.addEventListener('pointermove',e=>{const[x,y]=spot(e),n=performance.now(),h=hands.get(e.pointerId);
+ if(!h){hands.set(e.pointerId,{x,y,vx:0,vy:0,t:n,down:false,puff:0});return}
+ const s=Math.max(.008,(n-h.t)/1000);h.vx+=(lim((x-h.x)/s,1400)-h.vx)*.5;h.vy+=(lim((y-h.y)/s,1400)-h.vy)*.5;
+ /* a finger drawn along the branch brushes it clean; in-between points, so a quick stroke leaves no gaps */
+ if(h.down&&season===0){const m=Math.min(12,Math.ceil(Math.hypot(x-h.x,y-h.y)/16));let hit=0;for(let i=1;i<=m;i++)hit+=knock(h.x+(x-h.x)*i/m,h.y+(y-h.y)*i/m,24);if(hit>3)thud()}
+ h.x=x;h.y=y;h.t=n});
+const gone=e=>{const h=hands.get(e.pointerId);if(!h)return;if(e.type==='pointerup'&&e.pointerType==='mouse')h.down=false;else hands.delete(e.pointerId)};
+for(const t of['pointerup','pointercancel'])addEventListener(t,gone);main.addEventListener('pointerleave',gone);
+/* what falls parts around the hand and is carried along by it */
+function push(b,dt){for(const h of hands.values()){const dx=b.x-h.x,dy=b.y-h.y,d=Math.hypot(dx,dy)||1;
+  if(h.puff&&d<REACH*1.5){const f=(1-d/(REACH*1.5))*330;b.ux+=dx/d*f;b.uy+=dy/d*f}
+  if(d<REACH){const n=1-d/REACH;b.ux+=(dx/d*620*n+h.vx*4.5*n)*dt;b.uy+=(dy/d*620*n+h.vy*4.5*n)*dt}}
+ const q=Math.exp(-2.4*dt);b.ux*=q;b.uy*=q}
+
 /* ---------- what falls ---------- */
 function seed(){air.style.opacity=season===0?.85:1; /* snow is see-through as one layer, so flakes that cross don't show their overlap */
- const n=still?0:Math.round((season===0?W/9:season===2?W/90:W/28));bits=Array.from({length:Math.min(n,110)},()=>({x:Math.random()*W,y:Math.random()*H,s:season===0?1+Math.random()*2.4:4+Math.random()*3,v:14+Math.random()*24,p:Math.random()*7,c:LEAF[season][Math.random()*LEAF[season].length|0]}))}
+ const n=still?0:Math.round((season===0?W/6:season===2?W/90:W/28));bits=Array.from({length:Math.min(n,170)},bit)}
+/* near: this flake falls in line with the tree, so it can land on it; the others pass in front */
+const bit=()=>({x:Math.random()*W,y:Math.random()*H,s:season===0?1+Math.random()*2.4:4+Math.random()*3,v:14+Math.random()*24,p:Math.random()*7,c:LEAF[season][Math.random()*LEAF[season].length|0],ux:0,uy:0,near:Math.random()<.45});
+function land(b,y0){for(const[c,i]of cols[Math.floor(b.x/COL)]||[]){const p=c.pts[i],y=p.y-p.d;if(p.flat>.4&&y0<=y&&b.y>=y){
+  for(let j=-2;j<=2;j++){const n=c.pts[i+j];if(n&&n.d<n.full+9*n.flat)n.d+=b.s*(c.main?.62:.3)*[1,.6,.2][Math.abs(j)]}dirty=true;return true}}}
 
 /* ---------- swing ---------- */
 let wind=0,gust=0,calm=1,last=0;
@@ -216,21 +279,38 @@ function step(ts){
   s.lv+=((lim(-s.v*.035,.09)-s.lag)*120-s.lv*9)*dt;s.lag+=s.lv*dt}
  place();
  ax.clearRect(0,0,W,H);
- for(const b of bits){b.y+=b.v*(1+.35*Math.sin(t*1.7+b.p))*calm*dt;b.x+=(Math.sin(t+b.p)*12*calm+wind*60)*dt;if(b.y>H-30){b.y=-10;b.x=Math.random()*W}if(b.x<-10)b.x=W+9;if(b.x>W+10)b.x=-9;
+ for(const h of hands.values()){const q=Math.exp(-9*dt);h.vx*=q;h.vy*=q}
+ let spent=false;
+ for(const b of bits){const y0=b.y;push(b,dt);b.y+=(b.v*(1+.35*Math.sin(t*1.7+b.p))*calm+b.uy)*dt;b.x+=(Math.sin(t+b.p)*12*calm+wind*60+b.ux)*dt;
+  if(b.y>H-30||season===0&&b.near&&b.y>y0&&land(b,y0)){if(b.once){b.dead=spent=true;continue}b.y=-10;b.x=Math.random()*W;b.ux=b.uy=0}if(b.x<-10)b.x=W+9;if(b.x>W+10)b.x=-9;
   if(season===0){ax.fillStyle='#fff';ax.beginPath();ax.arc(b.x,b.y,b.s,0,7);ax.fill()}else leaf(ax,b.x,b.y,b.s,t*.8+b.p,b.c)}
+ if(spent)bits=bits.filter(b=>!b.dead);
+ if(season===0)snowfall(dt,ts);
+ for(const h of hands.values())h.puff=0;
  requestAnimationFrame(step)}
 
-for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
- s.el.addEventListener('pointerdown',e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;a0=s.a;moved=false;s.pull=0;s.down=true});
+/* clumps fall, the powder among them slower; bare branches slowly fill again, and a heap that gets too high slips off by itself */
+function snowfall(dt,ts){slide(dt);
+ ax.fillStyle=snowCol();ax.beginPath();
+ clumps=clumps.filter(c=>{c.ux=c.vx;c.uy=c.vy;push(c,dt);c.vx=c.ux;c.vy=c.uy+(150+c.s*190)*dt;c.x+=(c.vx+wind*14)*dt;c.y+=c.vy*dt;if(c.y>c.end){c.y=c.end;c.s-=dt*9}
+  if(c.s<.3)return false;ax.moveTo(c.x+c.s,c.y);ax.arc(c.x,c.y,c.s,0,7);return true});
+ ax.fill();
+ if(ts-drawn<90)return;const s=Math.min(.2,(ts-drawn)/1000);drawn=ts;let slip;
+ for(const c of caps)for(const p of c.pts){if(p.d<p.full){p.d=Math.min(p.full,p.d+p.full*s/40);dirty=true}else if(c.main&&p.d>p.full+7.5)slip=p}
+ if(slip)knock(slip.x,slip.y,38);
+ if(dirty)paintPile()}
+
+for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0,since=0;
+ s.el.addEventListener('pointerdown',e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;a0=s.a;moved=false;since=performance.now();s.pull=0;s.down=true});
  addEventListener('pointermove',e=>{if(!s.down){return}const dx=e.clientX-sx,dy=e.clientY-sy;
   if(!moved&&Math.hypot(dx,dy)>8){moved=true;s.held=true;try{s.el.setPointerCapture(e.pointerId)}catch(_){}}
   if(moved){const a=Math.max(-.75,Math.min(.75,a0-dx/(s.len*.8))),n=performance.now();s.v=s.v*.5+(a-la)/Math.max(.008,(n-lt)/1000)*.5;s.v=Math.max(-5,Math.min(5,s.v));la=a;lt=n;s.a=a;s.drop=Math.max(0,Math.min(60,dy*.5));s.pull=dy;const ready=dy>70;if(ready!==s.ready){s.ready=ready;s.el.classList.toggle('armed',ready);if(ready&&navigator.vibrate)try{navigator.vibrate(8)}catch(_){}}if(still)place()}
   else{la=s.a;lt=performance.now()}});
- const up=e=>{if(!s.down)return;s.down=false;s.held=false;s.ready=false;s.el.classList.remove('armed');if(e.type==='pointerup'&&s.pull>70)s.el.click();if(still){s.a=s.v=s.drop=0;place()}};
+ const up=e=>{if(!s.down)return;s.down=false;s.held=false;s.ready=false;s.el.classList.remove('armed');if(e.type==='pointerup'&&s.pull>70)s.el.click();else if(s.pull>30)loosen(s.x,s.y-8,40);if(still){s.a=s.v=s.drop=0;place()}};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  s.el.addEventListener('dragstart',e=>e.preventDefault());
- /* a tap or a pull down opens the site; a sideways swing does not (detail is 0 for the keyboard and for our own click) */
- s.el.addEventListener('click',e=>{if(moved&&e.detail){e.preventDefault();return}Sound.fx('click');s.dv=260;
+ /* a tap or a pull down opens the site; a sideways swing, or a finger resting there while the snow parts around it, does not (detail is 0 for the keyboard and for our own click) */
+ s.el.addEventListener('click',e=>{if(e.detail&&(moved||performance.now()-since>900)){e.preventDefault();return}Sound.fx('click');s.dv=260;loosen(s.x,s.y-8,46);
   /* stays pulled down while its site loads, so a slow connection still shows an answer */
   if(!(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)){s.going=true;setTimeout(()=>s.going=false,8000)}});
  s.el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!s.held)s.v+=Math.max(-1,Math.min(1,-(e.movementX||0)/12))});}
@@ -238,7 +318,7 @@ for(const s of strips){let sx=0,sy=0,a0=0,moved=false,lt=0,la=0;
 addEventListener('pageshow',e=>{if(e.persisted)strips.forEach(s=>s.going=false)});
 document.addEventListener('touchstart',()=>{},{passive:true}); /* lets iPhones show the pressed state */
 /* the drawing before the change lies on top for a moment and fades */
-const change=fn=>{let was;if(!still){document.querySelector('.was')?.remove();was=document.createElement('canvas');was.className='was';was.width=tree.width;was.height=tree.height;was.getContext('2d').drawImage(tree,0,0);was.onanimationend=()=>was.remove()}
+const change=fn=>{let was;if(!still){document.querySelector('.was')?.remove();was=document.createElement('canvas');was.className='was';was.width=tree.width;was.height=tree.height;was.getContext('2d').drawImage(tree,0,0);was.getContext('2d').drawImage(pile,0,0);was.onanimationend=()=>was.remove()}
  fn();words();draw();if(was)tree.after(was)};
 
 Sound.button($('sound'));
@@ -254,7 +334,9 @@ words();draw();
  if(s){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
   setTimeout(()=>$('vt')?.remove(),1500);
   if(!still){s.a=.12;s.v=-.8;s.up=H;s.vu=0;place();addEventListener('pagereveal',e=>{if(e.viewTransition){s.up=0;s.dv=420;place()}},{once:true})}}}
-if(!still){wind=1.6;requestAnimationFrame(step)}
+if(!still){wind=1.6;requestAnimationFrame(step);
+ /* soon after the page opens a little snow slips off by itself: a hint that it is loose */
+ setTimeout(()=>{const c=season===0&&caps.find(c=>c.main);if(!c)return;const m=(strips[0].x+strips[1].x)/2,p=c.pts.reduce((a,b)=>Math.abs(b.x-m)<Math.abs(a.x-m)?b:a);knock(p.x,p.y,34)},1900)}
 }
 </script>
 <i id="drawn" hidden></i><!-- the move from another page waits until the tree is drawn -->
