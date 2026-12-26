@@ -34,14 +34,14 @@
  --shadow:rgb(24 52 66/.34);--paper:#f7f1e3;--shu:#b3361f;--pine:#2c5b3c;
  --disp:"WDXL Lubrifont JP N","WDXL Lubrifont TC","Noto Sans TC",sans-serif;
  --read:"Zen Kaku Gothic New","Noto Sans TC","PingFang TC",system-ui,sans-serif;
- --sw:clamp(138px,39vw,184px);--sh:clamp(330px,51svh,470px)}
+ --sw:clamp(138px,39vw,184px);--sh:clamp(372px,54.5svh,470px)}
 :root:lang(zh-Hant){--disp:"WDXL Lubrifont TC","Noto Sans TC",sans-serif;--read:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;background:var(--sky1)}
 body{margin:0;color:var(--ink);font:500 16px/1.5 var(--read);overflow-x:clip}
 main{position:relative;height:max(100svh,640px);overflow:hidden;user-select:none;-webkit-user-select:none;background:linear-gradient(var(--sky1),color-mix(in oklab,var(--sky1) 90%,var(--sky2)) 17%,color-mix(in oklab,var(--sky1) 65%,var(--sky2)) 34%,color-mix(in oklab,var(--sky1) 35%,var(--sky2)) 51%,color-mix(in oklab,var(--sky1) 10%,var(--sky2)) 68%,var(--sky2) 85%)}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#air{z-index:3;pointer-events:none}
+#air{z-index:1;pointer-events:none} /* what falls passes behind the strips and the words, in front of the tree */
 /* a finger on the sky plays with the snow; where the whole page fits the screen it doesn't scroll as well (two fingers still zoom) */
 main.fits{touch-action:pinch-zoom}
 /* the old tree fades over the new one when the season or the time changes */
