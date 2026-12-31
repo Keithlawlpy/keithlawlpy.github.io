@@ -184,7 +184,9 @@ function draw(){
   pts.push({x,y:y-(P===branch?(15-12*Math.pow(i/n,.8))*k*.72:w*.4),flat,full:Math.max(0,w*flat*(.55+.45*Math.sin(i*.9+P[0][0])*Math.sin(i*.37)))})}
   return{pts,main:P===branch}}));
  /* leaves or blossom */
- if(!snow){const C=LEAF[season];for(const[x,y]of tips)for(let i=0;i<(season===2?6:5);i++){const a=r()*7,q=r()*17*k;leaf(tx,x+Math.cos(a)*q,y+Math.sin(a)*q,(season===1?4.2:6.5)*k*(.7+r()*.6),r()*7,C[r()*C.length|0])}}
+ /* no leaf grows over the sentence under the name, so it stays easy to read (at least as wide as the longer of its two languages) */
+ if(!snow){const C=LEAF[season],o=main.getBoundingClientRect(),b=$('say').getBoundingClientRect(),g=document.createRange();g.selectNodeContents($('say'));
+  const x0=b.left-o.left-12,x1=b.left-o.left+Math.max(196,g.getBoundingClientRect().width)+12,y0=b.top-o.top-12,y1=b.bottom-o.top+10;for(const[x,y]of tips)for(let i=0;i<(season===2?6:5);i++){const a=r()*7,q=r()*17*k;const lx=x+Math.cos(a)*q,ly=y+Math.sin(a)*q,sz=(season===1?4.2:6.5)*k*(.7+r()*.6),ro=r()*7,co=C[r()*C.length|0];if(lx<x0||lx>x1||ly<y0||ly>y1)leaf(tx,lx,ly,sz,ro,co)}}
  /* ground over the trunk's foot */
  tx.fillStyle=gr;tx.beginPath();tx.moveTo(0,gy+6);tx.bezierCurveTo(W*.3,gy+22,W*.55,gy+4,W*.72,gy+2);tx.bezierCurveTo(W*.85,gy-2,W*.93,gy-8,W,gy-6);tx.lineTo(W,H);tx.lineTo(0,H);tx.fill();
  /* hang the strips where the branch really is */
